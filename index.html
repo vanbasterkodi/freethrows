@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Throw Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14161B;--panel:#1D2027;--panel-2:#23272F;--line:#2C313B;--ink:#F4F2EC;
+    --muted:#878D99;--muted-2:#5B616D;--ball:#E8743B;--ball-soft:#F2913D;--gold:#E8B84B;
+    --net:#EDE8DC;--good:#5BBF7B;--bad:#D9604F;--radius:14px;
+    --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 18px 40px -24px rgba(0,0,0,.8);
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(232,116,59,.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(232,184,75,.06), transparent 60%),
+      var(--bg);
+    color:var(--ink);font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+    min-height:100vh;padding:28px 20px 60px;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+  .eyebrow{font-family:"Oswald";font-weight:500;letter-spacing:.34em;text-transform:uppercase;font-size:11px;color:var(--ball-soft);margin:0 0 6px 2px}
+  .team-name{font-family:"Oswald";font-weight:700;font-size:clamp(30px,6vw,52px);line-height:.95;letter-spacing:.01em;text-transform:uppercase;color:var(--net);background:transparent;border:none;outline:none;width:100%;max-width:560px;padding:0 0 2px;border-bottom:2px solid transparent;transition:border-color .15s}
+  .team-name:focus{border-bottom-color:var(--line)}
+  .top-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .date{font-family:"Oswald";font-weight:500;letter-spacing:.04em;font-size:14px;color:var(--muted)}
+  .save-tag{font-family:"Oswald";letter-spacing:.18em;text-transform:uppercase;font-size:10px;color:var(--muted-2);display:flex;align-items:center;gap:6px}
+  .save-dot{width:7px;height:7px;border-radius:50%;background:var(--muted-2);transition:background .2s}
+  .save-dot.on{background:var(--good);box-shadow:0 0 8px var(--good)}
+  .save-dot.busy{background:var(--ball-soft)}
+  .save-dot.err{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .entry{padding:16px 18px;margin-bottom:14px}
+  .entry h2{font-family:"Oswald";font-weight:600;text-transform:uppercase;letter-spacing:.16em;font-size:12px;color:var(--muted);margin:0 0 12px}
+  .entry-grid{display:grid;grid-template-columns:1.6fr .9fr .9fr auto;gap:10px;align-items:end}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11px;color:var(--muted);font-weight:500}
+  select,.num{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:10px 11px;font-family:"Inter";font-size:14px;font-weight:500;outline:none;transition:border-color .15s,box-shadow .15s;width:100%}
+  .num{font-variant-numeric:tabular-nums}
+  select:focus,.num:focus{border-color:var(--ball);box-shadow:0 0 0 3px rgba(232,116,59,.18)}
+  .btn{font-family:"Oswald";font-weight:600;text-transform:uppercase;letter-spacing:.1em;font-size:13px;border:none;border-radius:9px;padding:11px 16px;cursor:pointer;transition:transform .08s,filter .15s,background .15s,color .15s;white-space:nowrap}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--ball);color:#1a1206}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .btn-ghost:hover{color:var(--ink);border-color:var(--muted-2)}
+  .hint{margin:10px 2px 0;font-size:12px;color:var(--muted-2)}
+  .controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 2px 12px}
+  .controls .field{flex-direction:row;align-items:center;gap:8px}
+  .controls label{white-space:nowrap}
+  .controls select,.controls .num{width:auto}
+  .controls .num{width:74px}
+  .spacer{flex:1}
+  .board{overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{font-family:"Oswald";font-weight:500;text-transform:uppercase;letter-spacing:.14em;font-size:11px;color:var(--muted);text-align:right;padding:14px 14px;border-bottom:1px solid var(--line);background:var(--panel-2)}
+  thead th.lft{text-align:left}
+  tbody tr{border-bottom:1px solid var(--line);will-change:transform}
+  tbody tr:last-child{border-bottom:none}
+  tbody td{padding:9px 14px;text-align:right;vertical-align:middle}
+  td.rank{text-align:center;font-family:"Oswald";font-weight:600;font-size:18px;color:var(--muted-2);width:54px}
+  tr.leader td.rank{color:var(--gold)}
+  tr.leader{background:linear-gradient(90deg,rgba(232,184,75,.10),transparent 55%);box-shadow:inset 3px 0 0 var(--gold)}
+  td.player{text-align:left;width:auto}
+  .name-input{background:transparent;border:none;outline:none;color:var(--ink);font-family:"Inter";font-weight:600;font-size:15px;width:100%;padding:6px 6px;border-radius:7px;transition:background .12s}
+  .name-input::placeholder{color:var(--muted-2);font-weight:500}
+  .name-input:focus{background:var(--panel-2)}
+  .stat-input{width:76px;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--ink);font-family:"Inter";font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;text-align:right;padding:6px 8px;outline:none;transition:border-color .12s,background .12s}
+  .stat-input:hover{border-color:var(--line)}
+  .stat-input:focus{border-color:var(--ball);background:var(--panel-2)}
+  .pct{font-family:"Oswald";font-weight:600;font-size:22px;font-variant-numeric:tabular-nums;color:var(--net);min-width:78px;display:inline-block}
+  .pct.dim{color:var(--muted-2)}
+  tr.leader .pct{color:var(--gold)}
+  .pct small{font-family:"Oswald";font-size:12px;font-weight:400;color:var(--muted);margin-left:1px}
+  .nq{font-family:"Oswald";letter-spacing:.1em;font-size:10px;color:var(--muted-2);text-transform:uppercase}
+  td.act{width:40px;text-align:center}
+  .del{background:transparent;border:none;color:var(--muted-2);cursor:pointer;font-size:17px;line-height:1;padding:6px 8px;border-radius:7px;transition:color .12s,background .12s}
+  .del:hover{color:var(--bad);background:rgba(217,96,79,.12)}
+  tfoot td{padding:15px 14px;text-align:right;border-top:2px solid var(--line);font-family:"Oswald";font-weight:600;font-variant-numeric:tabular-nums;background:var(--panel-2)}
+  tfoot .tlabel{text-align:left;text-transform:uppercase;letter-spacing:.16em;font-size:13px;color:var(--ball-soft)}
+  tfoot .tpct{font-size:22px;color:var(--net)}
+  .empty-note{padding:34px 16px;text-align:center;color:var(--muted-2);font-size:14px}
+  .foot{margin:16px 4px 0;font-size:12px;color:var(--muted-2);line-height:1.6}
+  @media (max-width:680px){
+    .entry-grid{grid-template-columns:1fr 1fr;gap:9px}
+    .entry-grid .btn{grid-column:1 / -1}
+    .stat-input{width:60px}
+    td.player{max-width:130px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div style="flex:1;min-width:260px">
+      <p class="eyebrow">Free Throw Tracker · Shared board</p>
+      <input id="teamName" class="team-name" value="Team Free Throws" spellcheck="false" maxlength="34" aria-label="Team name">
+    </div>
+    <div class="top-right">
+      <span id="todayDate" class="date"></span>
+      <span class="save-tag"><span id="saveDot" class="save-dot"></span><span id="saveText">Connecting…</span></span>
+    </div>
+  </div>
+
+  <div class="card entry">
+    <h2>Log today’s attempts</h2>
+    <div class="entry-grid">
+      <div class="field"><label for="dPlayer">Player</label><select id="dPlayer"></select></div>
+      <div class="field"><label for="dAtt">Attempts today</label><input id="dAtt" class="num" type="number" min="0" step="1" placeholder="0" inputmode="numeric"></div>
+      <div class="field"><label for="dMade">Made today</label><input id="dMade" class="num" type="number" min="0" step="1" placeholder="0" inputmode="numeric"></div>
+      <button id="addDaily" class="btn btn-primary">Add to totals</button>
+    </div>
+    <p class="hint">Adds today’s numbers to that player’s running totals, then re-ranks the board. Changes are saved to the shared board for everyone with the link.</p>
+  </div>
+
+  <div class="controls">
+    <div class="field"><label for="sortKey">Rank by</label>
+      <select id="sortKey">
+        <option value="pct">FT %</option><option value="made">FT made</option>
+        <option value="att">FT attempts</option><option value="name">Name (A–Z)</option>
+      </select>
+    </div>
+    <div class="field"><label for="minAtt">Min. attempts to qualify</label>
+      <input id="minAtt" class="num" type="number" min="0" step="1" value="0" inputmode="numeric"></div>
+    <div class="spacer"></div>
+    <button id="exportCsv" class="btn btn-ghost">Export CSV</button>
+    <button id="addPlayer" class="btn btn-ghost">+ Add player</button>
+    <button id="resetAll" class="btn btn-ghost">Reset</button>
+  </div>
+
+  <div class="card board">
+    <table>
+      <thead><tr>
+        <th class="rank">#</th><th class="lft">Player</th><th>FT Att</th><th>FT Made</th><th>FT %</th><th class="act"></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+      <tfoot><tr>
+        <td></td><td class="tlabel">Team total</td>
+        <td id="tAtt">0</td><td id="tMade">0</td><td class="tpct" id="tPct">—</td><td></td>
+      </tr></tfoot>
+    </table>
+  </div>
+
+  <p class="foot">
+    Up to 20 players · this board is shared — anyone with the link can view and edit, and updates appear for everyone within a few seconds · if two people edit the exact same moment, the most recent save wins.
+  </p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var MAX=20, API="/api/data", POLL_MS=4000;
+
+  var state={teamName:"Team Free Throws",sortKey:"pct",minAtt:0,players:[]};
+  var dirty=false;        // local unsaved changes pending
+  var saving=false;
+  var loaded=false;
+
+  /* ---------- status ---------- */
+  function status(kind,text){
+    var dot=document.getElementById("saveDot"), txt=document.getElementById("saveText");
+    dot.className="save-dot"+(kind==="ok"?" on":kind==="busy"?" busy":kind==="err"?" err":"");
+    txt.textContent=text;
+  }
+
+  /* ---------- server sync ---------- */
+  function load(){
+    return fetch(API,{headers:{"Accept":"application/json"}})
+      .then(function(r){ if(!r.ok) throw new Error("load"); return r.json(); });
+  }
+  var saveTimer=null;
+  function scheduleSave(){
+    dirty=true; status("busy","Saving…");
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(doSave,500);
+  }
+  function doSave(){
+    if(saving){ scheduleSave(); return; }
+    saving=true;
+    var payload=JSON.stringify(state);
+    fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:payload})
+      .then(function(r){ if(!r.ok) throw new Error("save"); return r.json(); })
+      .then(function(){ saving=false; dirty=false; status("ok","Saved"); })
+      .catch(function(){ saving=false; status("err","Offline — will retry"); });
+  }
+
+  function editingNow(){
+    var a=document.activeElement;
+    return a && (a.classList.contains("name-input")||a.classList.contains("stat-input")||a.id==="teamName"||a.id==="dAtt"||a.id==="dMade");
+  }
+  function applyRemote(remote){
+    // don't clobber while the user is typing or has unsaved edits
+    if(dirty||saving||editingNow()) return;
+    if(JSON.stringify(remote)===JSON.stringify(state)) return;
+    state=remote;
+    document.getElementById("teamName").value=state.teamName||"";
+    document.getElementById("sortKey").value=state.sortKey||"pct";
+    document.getElementById("minAtt").value=state.minAtt||0;
+    render(true);
+  }
+  function poll(){
+    if(dirty&&!saving) doSave();           // retry any pending save
+    load().then(function(remote){
+      if(!editingNow()) applyRemote(remote);
+      if(!dirty&&!saving) status("ok","Saved");
+    }).catch(function(){ status("err","Offline — will retry"); });
+  }
+
+  /* ---------- helpers ---------- */
+  function uid(){ return "p"+Math.random().toString(36).slice(2,9); }
+  function clampInt(v){ v=Math.floor(Number(v)); return (isFinite(v)&&v>0)?v:0; }
+  function named(p){ return (p.name||"").trim().length>0; }
+  function pctVal(p){ return p.att>0 ? p.made/p.att : -1; }
+  function pctText(p){ return p.att>0 ? (p.made/p.att*100).toFixed(1) : null; }
+  function addPlayer(name){ if(state.players.length>=MAX) return false; state.players.push({id:uid(),name:name||"",att:0,made:0}); return true; }
+
+  function sortedPlayers(){
+    var arr=state.players.slice(), k=state.sortKey, min=state.minAtt;
+    arr.sort(function(a,b){
+      var an=named(a),bn=named(b); if(an!==bn) return an?-1:1;
+      if(k==="name") return (a.name||"").localeCompare(b.name||"");
+      if(k==="made") return b.made-a.made || b.att-a.att;
+      if(k==="att")  return b.att-a.att || b.made-a.made;
+      var aq=a.att>=min,bq=b.att>=min; if(aq!==bq) return aq?-1:1;
+      return pctVal(b)-pctVal(a) || b.made-a.made || b.att-a.att;
+    });
+    return arr;
+  }
+
+  /* ---------- FLIP ---------- */
+  var firstRects={};
+  function recordPositions(){ firstRects={}; var tb=document.getElementById("rows");
+    Array.prototype.forEach.call(tb.children,function(tr){ firstRects[tr.dataset.id]=tr.getBoundingClientRect().top; }); }
+  function playFlip(){
+    if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    var tb=document.getElementById("rows");
+    Array.prototype.forEach.call(tb.children,function(tr){
+      var prev=firstRects[tr.dataset.id]; if(prev==null) return;
+      var dy=prev-tr.getBoundingClientRect().top; if(!dy) return;
+      tr.style.transition="none"; tr.style.transform="translateY("+dy+"px)";
+      requestAnimationFrame(function(){ tr.style.transition="transform .42s cubic-bezier(.2,.8,.2,1)"; tr.style.transform=""; });
+    });
+  }
+
+  /* ---------- render ---------- */
+  function buildDropdown(){
+    var sel=document.getElementById("dPlayer"), cur=sel.value; sel.innerHTML=""; var any=false;
+    state.players.forEach(function(p){ if(!named(p)) return; any=true;
+      var o=document.createElement("option"); o.value=p.id; o.textContent=p.name.trim(); sel.appendChild(o); });
+    if(!any){ var o=document.createElement("option"); o.value=""; o.textContent="Add a player first"; o.disabled=true; sel.appendChild(o); }
+    if(cur) sel.value=cur;
+  }
+  function escAttr(s){ return String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+
+  function render(animate){
+    if(animate) recordPositions();
+    var tb=document.getElementById("rows"), arr=sortedPlayers(); tb.innerHTML="";
+    if(arr.length===0){ var e=document.createElement("tr");
+      e.innerHTML='<td colspan="6" class="empty-note">No players yet. Use “+ Add player” to build your roster.</td>'; tb.appendChild(e); }
+    var rank=0;
+    arr.forEach(function(p){
+      var tr=document.createElement("tr"); tr.dataset.id=p.id;
+      var isNamed=named(p), q=p.att>=state.minAtt, rc;
+      if(isNamed&&(state.sortKey!=="pct"||q)){ rank++; rc=String(rank); }
+      else if(isNamed&&!q){ rc='<span class="nq">NQ</span>'; } else { rc=""; }
+      if(rank===1&&isNamed&&state.sortKey!=="name"&&q&&p.att>0) tr.className="leader";
+      var pt=pctText(p);
+      var ph=pt!==null?'<span class="pct">'+pt+'<small>%</small></span>':'<span class="pct dim">—</span>';
+      tr.innerHTML=
+        '<td class="rank">'+rc+'</td>'+
+        '<td class="player"><input class="name-input" data-id="'+p.id+'" data-f="name" placeholder="Player name" value="'+escAttr(p.name)+'" spellcheck="false" maxlength="28"></td>'+
+        '<td><input class="stat-input" data-id="'+p.id+'" data-f="att" type="number" min="0" step="1" inputmode="numeric" value="'+p.att+'"></td>'+
+        '<td><input class="stat-input" data-id="'+p.id+'" data-f="made" type="number" min="0" step="1" inputmode="numeric" value="'+p.made+'"></td>'+
+        '<td>'+ph+'</td>'+
+        '<td class="act"><button class="del" data-del="'+p.id+'" title="Remove player" aria-label="Remove player">×</button></td>';
+      tb.appendChild(tr);
+    });
+    renderTotals(); buildDropdown(); if(animate) playFlip();
+  }
+  function renderTotals(){
+    var att=0,made=0; state.players.forEach(function(p){ if(named(p)){ att+=p.att; made+=p.made; }});
+    document.getElementById("tAtt").textContent=att;
+    document.getElementById("tMade").textContent=made;
+    var el=document.getElementById("tPct"); el.textContent=att>0?(made/att*100).toFixed(1)+"%":"—";
+  }
+
+  /* ---------- events ---------- */
+  function findPlayer(id){ for(var i=0;i<state.players.length;i++) if(state.players[i].id===id) return state.players[i]; return null; }
+  document.getElementById("rows").addEventListener("input",function(e){
+    var t=e.target; if(!t.dataset||!t.dataset.id) return; var p=findPlayer(t.dataset.id); if(!p) return;
+    if(t.dataset.f==="name"){ p.name=t.value; buildDropdown(); } scheduleSave();
+  });
+  document.getElementById("rows").addEventListener("change",function(e){
+    var t=e.target; if(!t.dataset||!t.dataset.id||!t.dataset.f) return; var p=findPlayer(t.dataset.id); if(!p) return;
+    if(t.dataset.f==="att"||t.dataset.f==="made"){ p[t.dataset.f]=clampInt(t.value); if(p.made>p.att) p.made=p.att; }
+    render(true); scheduleSave();
+  },true);
+  document.getElementById("rows").addEventListener("keydown",function(e){
+    if(e.key==="Enter"&&e.target.classList.contains("stat-input")) e.target.blur();
+  });
+  document.getElementById("rows").addEventListener("click",function(e){
+    var id=e.target.getAttribute&&e.target.getAttribute("data-del"); if(!id) return;
+    var p=findPlayer(id);
+    if(p&&(named(p)||p.att>0)&&!confirm("Remove "+(p.name.trim()||"this player")+" from the board?")) return;
+    state.players=state.players.filter(function(x){return x.id!==id;}); render(true); scheduleSave();
+  });
+  document.getElementById("addPlayer").addEventListener("click",function(){
+    if(!addPlayer("")){ alert("You’ve reached the 20-player limit."); return; }
+    render(true); scheduleSave();
+    var ins=document.querySelectorAll('.name-input'); if(ins.length) ins[ins.length-1].focus();
+  });
+  function applyDaily(){
+    var id=document.getElementById("dPlayer").value, p=findPlayer(id);
+    if(!p){ alert("Pick a player first (add one if the list is empty)."); return; }
+    var a=clampInt(document.getElementById("dAtt").value), m=clampInt(document.getElementById("dMade").value);
+    if(a===0&&m===0) return;
+    if(m>a){ alert("Made today can’t be more than attempts today."); return; }
+    p.att+=a; p.made+=m;
+    document.getElementById("dAtt").value=""; document.getElementById("dMade").value="";
+    state.sortKey=document.getElementById("sortKey").value;
+    render(true); scheduleSave();
+  }
+  document.getElementById("addDaily").addEventListener("click",applyDaily);
+  document.getElementById("dMade").addEventListener("keydown",function(e){ if(e.key==="Enter") applyDaily(); });
+  document.getElementById("sortKey").addEventListener("change",function(e){ state.sortKey=e.target.value; render(true); scheduleSave(); });
+  document.getElementById("minAtt").addEventListener("input",function(e){ state.minAtt=clampInt(e.target.value); render(true); scheduleSave(); });
+  document.getElementById("teamName").addEventListener("input",function(e){ state.teamName=e.target.value; scheduleSave(); });
+  document.getElementById("resetAll").addEventListener("click",function(){
+    if(!confirm("Clear the shared board for everyone? This can’t be undone.")) return;
+    state.players=[]; render(true); scheduleSave();
+  });
+
+  /* ---------- CSV ---------- */
+  document.getElementById("exportCsv").addEventListener("click",function(){
+    var arr=sortedPlayers().filter(named), lines=['Rank,Player,FT Attempts,FT Made,FT %'], rank=0, min=state.minAtt;
+    arr.forEach(function(p){
+      var q=state.sortKey!=="pct"||p.att>=min, r=q?(++rank):"NQ";
+      var pct=p.att>0?(p.made/p.att*100).toFixed(1):"";
+      lines.push([r,'"'+String(p.name).replace(/"/g,'""')+'"',p.att,p.made,pct].join(","));
+    });
+    var tA=0,tM=0; arr.forEach(function(p){tA+=p.att;tM+=p.made;});
+    lines.push(['','TEAM TOTAL',tA,tM,tA>0?(tM/tA*100).toFixed(1):''].join(","));
+    var blob=new Blob([lines.join("\n")],{type:"text/csv"}), a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=(state.teamName.trim()||"free-throws").replace(/[^\w\-]+/g,"_")+"_FT.csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(a.href);
+  });
+
+  /* ---------- date ---------- */
+  (function(){ var d=new Date();
+    document.getElementById("todayDate").textContent=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+  })();
+
+  /* ---------- init ---------- */
+  status("busy","Connecting…");
+  load().then(function(remote){
+    state=remote||state;
+    if(!Array.isArray(state.players)||state.players.length===0){ for(var i=0;i<12;i++) addPlayer(""); }
+    document.getElementById("teamName").value=state.teamName||"Team Free Throws";
+    document.getElementById("sortKey").value=state.sortKey||"pct";
+    document.getElementById("minAtt").value=state.minAtt||0;
+    loaded=true; render(false); status("ok","Saved");
+  }).catch(function(){
+    for(var i=0;i<12;i++) addPlayer("");
+    render(false); status("err","Offline — will retry");
+  });
+  setInterval(poll,POLL_MS);
+})();
+</script>
+</body>
+</html>
